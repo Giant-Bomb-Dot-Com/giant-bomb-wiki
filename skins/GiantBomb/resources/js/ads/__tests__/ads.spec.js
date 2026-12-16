@@ -396,6 +396,85 @@ describe("opening the editor", () => {
   });
 });
 
+describe("mobile banner", () => {
+  const holder = () => document.getElementById("gb-wiki-mobile");
+  const setWidth = (width) => {
+    window.matchMedia = (query) => {
+      const [, side, px] = query.match(/(min|max)-width: (\d+)px/);
+      return { matches: side === "min" ? width >= +px : width <= +px };
+    };
+  };
+
+  beforeEach(() => {
+    mockConfig.formats = ["mobile"];
+    setWidth(375);
+    document.getElementById("content").innerHTML =
+      '<div class="tabs"></div><div class="grid"><div class="main"></div><div class="gb-sidebar"></div></div>';
+  });
+
+  it("goes between the tabs and the content", async () => {
+    await run();
+    expect(holder().previousElementSibling.className).toBe("tabs");
+    expect(holder().nextElementSibling.className).toBe("grid");
+    expect(queued().map((args) => [...args])).toEqual([
+      [
+        "gb-wiki-mobile",
+        {
+          sizes: [
+            [320, 100],
+            [320, 50],
+          ],
+        },
+      ],
+    ]);
+  });
+
+  it("goes above the results on listings", async () => {
+    document.getElementById("content").innerHTML =
+      '<div class="listing-sidebar"></div><div class="listing-main"><p></p></div>';
+    await run();
+    expect(holder().parentElement.className).toBe("listing-main");
+    expect(holder().previousElementSibling).toBeNull();
+  });
+
+  it.each([
+    [900, true],
+    [901, false],
+  ])("%ipx screen: %s", async (width, shown) => {
+    setWidth(width);
+    await run();
+    expect(!!holder()).toBe(shown);
+  });
+
+  it.each([
+    ["format is off", () => (mockConfig.formats = ["video", "sidebar"])],
+    [
+      "nowhere to put it",
+      () => (document.getElementById("content").innerHTML = ""),
+    ],
+    [
+      "already scrolled past",
+      () =>
+        (document.querySelector(".grid").getBoundingClientRect = () => ({
+          top: -1,
+        })),
+    ],
+  ])("not created: %s", async (_label, breakIt) => {
+    breakIt();
+    await run();
+    expect(holder()).toBeNull();
+  });
+
+  it("goes away when the editor opens", async () => {
+    const ad = { clear: jest.fn() };
+    window.nitroAds = { createAd: () => Promise.resolve(ad) };
+    await run();
+    hooks["ve.activationStart"]();
+    expect(ad.clear).toHaveBeenCalled();
+    expect(holder()).toBeNull();
+  });
+});
+
 describe("a broken ad never throws", () => {
   it.each([
     [

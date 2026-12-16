@@ -20,6 +20,39 @@
   text-align: center;
 }
 
+/* fixed height -> nothing moves when the ad shows up */
+#gb-wiki-mobile {
+  box-sizing: border-box;
+  position: relative;
+  height: 118px;
+  /* 320px wide, even when the column is narrower */
+  margin: 16px calc(50% - 160px);
+  padding-top: 18px;
+  text-align: center;
+}
+
+/* nitro had no ad */
+#gb-wiki-mobile[data-bidder="blank"] > * {
+  visibility: hidden;
+}
+
+#gb-wiki-mobile:not(:empty, [data-bidder="blank"])::before {
+  content: "Advertisement";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  color: #999;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+@media (min-width: 901px) {
+  #gb-wiki-mobile {
+    display: none;
+  }
+}
+
 @media (max-width: 900px) {
   #gb-wiki-sidebar {
     display: none;
