@@ -13,6 +13,24 @@ class SkinGiantBomb extends SkinTemplate
     // 106 form 828 module
     public const NON_CONTENT_NS = [NS_MEDIAWIKI, NS_TEMPLATE, 106, 828];
 
+    // copy of the main site's analyticsConsent.ts, keep in sync
+    private const ANALYTICS_CONSENT_SCRIPT = <<<'JS'
+window.dataLayer = window.dataLayer || [];
+function gtag(){ dataLayer.push(arguments); }
+(function(){
+  var choice = '0';
+  try {
+    var c = document.cookie;
+    var m = c.match(/(?:^|;\s*)gb_analytics=([01])/);
+    choice = navigator.globalPrivacyControl === true ? '0'
+      : m ? m[1]
+      : new RegExp("(?:^|;\\s*)gb_consent(?:_v2)?=(?![^;]*analytics%22%3Atrue)").test(c) || location.hostname !== 'giantbomb.com' ? '0' : '';
+  } catch (e) {}
+  gtag('consent', 'default', { analytics_storage: choice === '0' ? 'denied' : 'granted' });
+  if (!choice) gtag('consent', 'default', { analytics_storage: 'denied', region: ["AT","BE","BG","CH","CY","CZ","DE","DK","EE","ES","FI","FR","GB","GR","HR","HU","IE","IS","IT","LI","LT","LU","LV","MT","NL","NO","PL","PT","RO","SE","SI","SK"] });
+})();
+JS;
+
     public function initPage(OutputPage $out)
     {
         parent::initPage($out);
@@ -29,6 +47,35 @@ class SkinGiantBomb extends SkinTemplate
             "skins.giantbomb.js",
             "skins.giantbomb.wikijs",
         ]);
+    }
+
+    // config.json in skins.giantbomb.ads
+    public static function getAdsConfig(): array
+    {
+        $split = static fn(string $list): array => array_values(
+            array_filter(array_map("trim", explode(",", $list)), "strlen"),
+        );
+
+        $siteId = trim((string) getenv("NITRO_SITE_ID"));
+        $formats = $split((string) getenv("NITRO_FORMATS")) ?: ["video"];
+
+        // null = every page
+        $pages = null;
+        if (trim((string) getenv("NITRO_PAGES")) !== "") {
+            $pages = [];
+            foreach ($split(getenv("NITRO_PAGES")) as $page) {
+                $pageTitle = \Title::newFromText($page);
+                if ($pageTitle) {
+                    $pages[] = $pageTitle->getPrefixedDBkey();
+                }
+            }
+        }
+
+        return [
+            "siteId" => ctype_digit($siteId) ? $siteId : "",
+            "formats" => $formats,
+            "pages" => $pages,
+        ];
     }
 
     public static function onOutputPageBodyAttributes(
@@ -165,6 +212,14 @@ class SkinGiantBomb extends SkinTemplate
      */
     public static function onBeforePageDisplay(OutputPage &$out, Skin &$skin)
     {
+        // has to run before GTag
+        if (getenv("GA_MEASUREMENT_ID")) {
+            $out->addHeadItem(
+                "analytics-consent",
+                "<script>" . self::ANALYTICS_CONSENT_SCRIPT . "</script>",
+            );
+        }
+
         $title = $out->getTitle();
         if (!$title) {
             return;

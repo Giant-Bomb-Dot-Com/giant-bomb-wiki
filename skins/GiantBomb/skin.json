@@ -69,9 +69,24 @@
         "resources/js/root-page-filters.js",
         "resources/js/wikieditor-link-dialog.js",
         "resources/js/ve-link-dialog.js",
-        "resources/js/toc-collapse.js"
+        "resources/js/toc-collapse.js",
+        "resources/js/ads-boot.js"
       ],
       "position": "top"
+    },
+    "skins.giantbomb.ads": {
+      "packageFiles": [
+        "resources/js/ads/index.js",
+        "resources/js/ads/eligibility.js",
+        "resources/js/ads/traffic.js",
+        "resources/js/ads/nitro.js",
+        "resources/js/ads/consent.js",
+        {
+          "name": "resources/js/ads/config.json",
+          "callback": "SkinGiantBomb::getAdsConfig"
+        }
+      ],
+      "styles": ["resources/css/ads.css"]
     }
   },
   "ResourceFileModulePaths": {

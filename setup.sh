@@ -1,6 +1,6 @@
 #!/bin/bash
 # Giant Bomb Wiki - Simple Setup Script
-# Uses database snapshot for instant startup
+# Installs MediaWiki, imports templates, then loads the data cut from data/initial_import_data_xmls.zip
 
 set -e
 
