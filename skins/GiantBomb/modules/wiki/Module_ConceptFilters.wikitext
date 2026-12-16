@@ -42,13 +42,13 @@ function p.renderSidebar(frame)
         
     -- SEARCH INPUT BOX
     local inputcontainer = form:tag('div'):addClass('filter-group')
-    inputcontainer:tag('label'):attr('for', 'search-filter'):addClass('filter-label'):wikitext('Search game title')
+    inputcontainer:tag('label'):attr('for', 'search-filter'):addClass('filter-label'):wikitext('Search Concept')
     inputcontainer:tag('input')
     	:attr('type', 'text')
     	:attr('id','search-filter')
     	:attr('name','search_filter')
         :attr('value',currentSearchFilter)
-    	:attr('placeholder','Search games for matching concepts...')
+    	:attr('placeholder','Search for matching concepts...')
     	:addClass('filter-input')
     
     -- LETTER SELECT
