@@ -20,6 +20,9 @@ gcs_key.json
 debug-gb_wiki.log
 .local/
 docker/local-prod-db/
+# legacy GB API table dumps live outside the repo now; drop local copies here
+# for docker-compose.api.yml and they stay untracked
+gb_api_db_init/*.sql.gz
 extensions/ExternalData/
 
 docs/

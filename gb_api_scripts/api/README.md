@@ -1,4 +1,4 @@
-# pull_data.php (OPTIONAL - the data is in /gb_api_db_init)
+# pull_data.php (OPTIONAL - only needed if you don't have the table dumps)
 
 Retrieves the wiki entity details.
 
@@ -48,9 +48,12 @@ Crawls through a targeted entity to fill in its relationships and the relationsh
 - Options:
   - apikey: To use an apikey other than the one defined in your `.env` file.
 
-  # To dump the table data
+# Table dumps
 
-- Navigate to the `gb_api_db_init` folder
+The dumped `gb_api_dump` tables are not kept in the repo (they were ~190MB and nothing in the dev setup uses them). `gb_api_db_init/` only holds the schema. If you need the data, get the `NN_<type>.sql.gz` files from someone who has them and drop them into `gb_api_db_init/` (that pattern is gitignored); `docker-compose.api.yml` loads everything in that folder on first db start.
+
+To make a fresh dump:
+
 - Run `docker exec <db container name> mariadb-dump -u root -p<password> gb_api_dump <main_table> <relation_table1>... > <num>_<type>.sql`
-- Edit the resulting sql script add the line `USE gb_api_dump;`.
-- Gzip the file if you are pushing it up.
+- Edit the resulting sql script to add the line `USE gb_api_dump;`.
+- Gzip it and drop it in `gb_api_db_init/`. Don't commit it.

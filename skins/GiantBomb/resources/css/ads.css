@@ -1,0 +1,27 @@
+/* contain + clip -> nitro's fixed slot heights can't stretch the page */
+#gb-wiki-sidebar {
+  flex: 1 1 auto;
+  contain: size;
+  overflow: clip;
+}
+
+#gb-wiki-sidebar > div > div {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+#gb-wiki-sidebar > div > div:not(:empty)::before {
+  content: "Advertisement";
+  display: block;
+  margin-bottom: 6px;
+  color: #999;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  #gb-wiki-sidebar {
+    display: none;
+  }
+}
