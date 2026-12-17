@@ -2,6 +2,7 @@
 
 namespace MediaWiki\Skin\GiantBomb\Test;
 
+use MediaWiki\Request\FauxRequest;
 use MediaWikiIntegrationTestCase;
 use OutputPage;
 use ReflectionMethod;
@@ -12,6 +13,7 @@ use Title;
 /**
  * @covers \SkinGiantBomb::cleanSlugFallback
  * @covers \SkinGiantBomb::getAdsConfig
+ * @covers \SkinGiantBomb::hasTopAd
  * @covers \SkinGiantBomb::onBeforePageDisplay
  */
 class SkinGiantBombTest extends MediaWikiIntegrationTestCase {
@@ -112,6 +114,48 @@ class SkinGiantBombTest extends MediaWikiIntegrationTestCase {
 				[ 'NITRO_SITE_ID' => '2919', 'NITRO_PAGES' => '<bad>' ],
 				$config( '2919', [ 'video' ], [] ),
 			],
+		];
+	}
+
+	/**
+	 * @dataProvider provideTopAd
+	 */
+	public function testHasTopAd( bool $expected, array $overrides = [] ): void {
+		$case = $overrides + [
+			'siteId' => '2919',
+			'formats' => 'video, top',
+			'pages' => '',
+			'title' => 'Games/Halo 3',
+			'article' => true,
+			'action' => 'view',
+			'params' => [],
+		];
+		putenv( "NITRO_SITE_ID={$case['siteId']}" );
+		putenv( "NITRO_FORMATS={$case['formats']}" );
+		putenv( "NITRO_PAGES={$case['pages']}" );
+		$context = new RequestContext();
+		$context->setTitle( Title::newFromText( $case['title'] ) );
+		$context->setActionName( $case['action'] );
+		$context->setRequest( new FauxRequest( $case['params'] ) );
+		$out = new OutputPage( $context );
+		$out->setArticleFlag( $case['article'] );
+		$this->assertSame( $expected, SkinGiantBomb::hasTopAd( $out ) );
+	}
+
+	public function provideTopAd(): array {
+		return [
+			'on' => [ true ],
+			'no site id' => [ false, [ 'siteId' => '' ] ],
+			'format is off' => [ false, [ 'formats' => 'video' ] ],
+			'page in the list' => [ true, [ 'pages' => 'Games/Halo 3' ] ],
+			'page not in the list' => [ false, [ 'pages' => 'Games/Doom' ] ],
+			'other namespace' => [ false, [ 'title' => 'Template:Game' ] ],
+			'not an article' => [ false, [ 'article' => false ] ],
+			'other action' => [ false, [ 'action' => 'history' ] ],
+			'visual editor' => [ false, [ 'params' => [ 'veaction' => 'edit' ] ] ],
+			'diff' => [ false, [ 'params' => [ 'diff' => '1' ] ] ],
+			'old revision' => [ false, [ 'params' => [ 'oldid' => '1' ] ] ],
+			'printable' => [ false, [ 'params' => [ 'printable' => 'yes' ] ] ],
 		];
 	}
 

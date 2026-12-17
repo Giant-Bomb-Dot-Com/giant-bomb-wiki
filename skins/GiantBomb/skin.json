@@ -32,6 +32,7 @@
       "styles": [
         "resources/css/fonts.css",
         "resources/css/accessory-wiki.css",
+        "resources/css/ads.css",
         "resources/css/character-wiki.css",
         "resources/css/company-wiki.css",
         "resources/css/concept-wiki.css",
@@ -85,8 +86,7 @@
           "name": "resources/js/ads/config.json",
           "callback": "SkinGiantBomb::getAdsConfig"
         }
-      ],
-      "styles": ["resources/css/ads.css"]
+      ]
     }
   },
   "ResourceFileModulePaths": {

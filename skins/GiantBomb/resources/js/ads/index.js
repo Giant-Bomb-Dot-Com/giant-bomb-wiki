@@ -3,44 +3,78 @@ var eligibility = require("./eligibility.js");
 var traffic = require("./traffic.js");
 var nitro = require("./nitro.js");
 
-var MOBILE_ID = "gb-wiki-mobile";
+var DESKTOP = "(min-width: 901px)";
+var TOP_ID = "gb-wiki-top";
+var ANCHOR_ID = "gb-wiki-anchor";
 var SIDEBAR_ID = "gb-wiki-sidebar";
-var SIDEBAR_MIN_HEIGHT = 1200;
+// label + 300x250 + some room to stick
+var SIDEBAR_MIN_HEIGHT = 330;
+// player + a little air
+var VIDEO_SPACE = 200;
 
-function addVideo() {
-  nitro.create(config.siteId, "gb-wiki-video", { format: "floating" });
+function isDesktop() {
+  return window.matchMedia(DESKTOP).matches;
 }
 
-function addMobile() {
-  if (!window.matchMedia("(max-width: 900px)").matches) return;
-  var sidebar = document.querySelector("#content .gb-sidebar");
-  // under the tabs, or at the top of a listing
-  var next = sidebar
-    ? sidebar.parentElement
-    : document.querySelector("#content .listing-main > *");
-  // already scrolled past -> adding it would move what they're reading
-  if (!next || next.getBoundingClientRect().top < 0) return;
+function addTop() {
+  // the box comes with the page, see GiantBombTemplate.php
+  var slot = document.getElementById(TOP_ID);
+  if (!slot) return;
+  var sizes = [
+    [320, 100],
+    [320, 50],
+  ];
+  if (isDesktop()) {
+    sizes = [[728, 90]];
+    if (slot.clientWidth >= 970) sizes.push([970, 90]);
+  }
+  nitro.create(config.siteId, TOP_ID, { sizes: sizes });
+}
 
-  var holder = document.createElement("div");
-  holder.id = MOBILE_ID;
-  next.before(holder);
-  nitro.create(config.siteId, MOBILE_ID, {
+function addAnchor() {
+  if (!isDesktop()) return;
+  // a taller size needs more room in ads.css
+  nitro.create(config.siteId, ANCHOR_ID, {
+    format: "anchor",
+    // defaults to phones only
+    mediaQuery: DESKTOP,
+    anchorClose: true,
     sizes: [
-      [320, 100],
-      [320, 50],
+      [970, 90],
+      [728, 90],
     ],
   });
 }
 
-function addSidebar() {
-  if (nitro.isStopped() || !window.matchMedia("(min-width: 901px)").matches) {
+// the player would sit on top of the tabs, or a listing's filter buttons
+function isVideoInTheWay() {
+  var sidebar = document.querySelector("#content .gb-sidebar");
+  var buttons = sidebar
+    ? sidebar.parentElement.previousElementSibling
+    : document.querySelector("#content .filter-footer");
+  if (!buttons) return window.scrollY < 200;
+  return (
+    buttons.getBoundingClientRect().bottom > window.innerHeight - VIDEO_SPACE
+  );
+}
+
+function addVideo() {
+  if (!isDesktop() && isVideoInTheWay()) {
+    window.addEventListener("scroll", addVideo, { once: true, passive: true });
     return;
   }
-  var sidebar = document.querySelector("#content .gb-sidebar");
+  nitro.create(config.siteId, "gb-wiki-video", { format: "floating" });
+}
+
+function addSidebar() {
+  if (nitro.isStopped() || !isDesktop()) return;
+  var sidebar = document.querySelector(
+    "#content .gb-sidebar, #content .listing-sidebar",
+  );
   // releases toc is sticky in the same spot
   if (!sidebar || sidebar.querySelector(".gb-releases-toc")) return;
   // wide tables spill over the sidebar
-  var main = sidebar.previousElementSibling;
+  var main = sidebar.previousElementSibling || sidebar.nextElementSibling;
   if (!main || main.scrollWidth > sidebar.offsetLeft - main.offsetLeft) return;
 
   var holder = document.createElement("div");
@@ -64,8 +98,9 @@ function addSidebar() {
 
 function start() {
   if (nitro.isStopped()) return;
+  if (config.formats.indexOf("top") > -1) addTop();
   if (config.formats.indexOf("video") > -1) addVideo();
-  if (config.formats.indexOf("mobile") > -1) addMobile();
+  if (config.formats.indexOf("anchor") > -1) addAnchor();
   if (config.formats.indexOf("sidebar") > -1) {
     // nitro sizes the stack off the column height
     if (document.readyState === "complete") addSidebar();

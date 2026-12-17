@@ -39,6 +39,13 @@ function canSeeAds(viewer) {
   return viewer.state === "guest" && !hasPayingHint();
 }
 
+// the edge normally adds this class, unless its premium check failed
+function hideTopFromPaying() {
+  if (window.gbViewer && window.gbViewer.paying) {
+    document.body.classList.add("_rx7q");
+  }
+}
+
 // gbViewer comes from the site header
 function whenViewerAllowed(callback) {
   if (canSeeAds(window.gbViewer)) {
@@ -49,9 +56,11 @@ function whenViewerAllowed(callback) {
     "gb:viewer",
     function () {
       if (canSeeAds(window.gbViewer)) callback();
+      hideTopFromPaying();
     },
     { once: true },
   );
+  hideTopFromPaying();
 }
 
 module.exports = {

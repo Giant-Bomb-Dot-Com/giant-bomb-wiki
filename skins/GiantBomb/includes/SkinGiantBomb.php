@@ -78,6 +78,27 @@ JS;
         ];
     }
 
+    public static function hasTopAd(OutputPage $out): bool
+    {
+        $config = self::getAdsConfig();
+        $title = $out->getTitle();
+
+        // same list as eligibility.js
+        foreach (["veaction", "diff", "oldid", "printable"] as $param) {
+            if ($out->getRequest()->getCheck($param)) {
+                return false;
+            }
+        }
+
+        return $config["siteId"] !== "" &&
+            in_array("top", $config["formats"], true) &&
+            $title->inNamespace(NS_MAIN) &&
+            $out->isArticle() &&
+            $out->getActionName() === "view" &&
+            ($config["pages"] === null ||
+                in_array($title->getPrefixedDBkey(), $config["pages"], true));
+    }
+
     public static function onOutputPageBodyAttributes(
         OutputPage $out,
         Skin $skin,

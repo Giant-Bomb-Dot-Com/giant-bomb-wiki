@@ -110,7 +110,13 @@ class GiantBombTemplate extends BaseTemplate
         ?>
         <div class="page-wrapper">
             <?php include __DIR__ . "/partials/header.php"; ?>
-            
+            <?php if (SkinGiantBomb::hasTopAd($this->getSkin()->getOutput())) { ?>
+            <div class="gb-wiki-top">
+                <div id="gb-wiki-top"></div>
+                <a class="gb-wiki-top__premium" href="/join"><span>Ad-free browsing? Get <strong>Giant Bomb Premium</strong></span></a>
+            </div>
+            <?php } ?>
+
             <div id="content" class="<?php echo implode(
                 " ",
                 $contentClasses,

@@ -1,3 +1,64 @@
+/* fixed height -> nothing moves when the ad shows up */
+.gb-wiki-top {
+  box-sizing: border-box;
+  position: relative;
+  height: 108px;
+  margin: 8px 0;
+  padding-top: 18px;
+  text-align: center;
+}
+
+.gb-wiki-top__premium {
+  position: absolute;
+  inset: 18px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.gb-wiki-top__premium strong {
+  color: #f5c518;
+}
+
+#gb-wiki-top[data-bidder]:not([data-bidder="blank"]) ~ .gb-wiki-top__premium,
+#gb-wiki-top[data-bidder="blank"] > * {
+  visibility: hidden;
+}
+
+#gb-wiki-top[data-bidder]:not([data-bidder="blank"])::before {
+  content: "Advertisement";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  color: #999;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+body._rx7q .gb-wiki-top,
+body:not(.gb-wiki-wrapped) .gb-wiki-top {
+  display: none;
+}
+
+/* above the tabs, below menus and the lightbox */
+#gb-wiki-anchor {
+  z-index: 900 !important;
+}
+
+#gb-wiki-anchor[data-bidder="blank"] > * {
+  visibility: hidden;
+}
+
+/* room under the footer while the bottom ad is up */
+@media (min-width: 901px) {
+  body:has(> #gb-wiki-anchor[data-bidder]:not([data-bidder="blank"])) {
+    padding-bottom: 93px;
+  }
+}
+
 /* contain + clip -> nitro's fixed slot heights can't stretch the page */
 #gb-wiki-sidebar {
   flex: 1 1 auto;
@@ -10,7 +71,7 @@
   margin-right: auto;
 }
 
-#gb-wiki-sidebar > div > div:not(:empty)::before {
+#gb-wiki-sidebar > div > div[data-bidder]::before {
   content: "Advertisement";
   display: block;
   margin-bottom: 6px;
@@ -20,41 +81,30 @@
   text-align: center;
 }
 
-/* fixed height -> nothing moves when the ad shows up */
-#gb-wiki-mobile {
-  box-sizing: border-box;
-  position: relative;
-  height: 118px;
-  /* 320px wide, even when the column is narrower */
-  margin: 16px calc(50% - 160px);
-  padding-top: 18px;
-  text-align: center;
-}
-
 /* nitro had no ad */
-#gb-wiki-mobile[data-bidder="blank"] > * {
+#gb-wiki-sidebar > div > div[data-bidder="blank"] > *,
+#gb-wiki-sidebar > div > div[data-bidder="blank"]::before {
   visibility: hidden;
 }
 
-#gb-wiki-mobile:not(:empty, [data-bidder="blank"])::before {
-  content: "Advertisement";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  color: #999;
-  font-size: 11px;
-  line-height: 1.4;
+.listing-sidebar:has(> #gb-wiki-sidebar) {
+  display: flex;
+  flex-direction: column;
 }
 
-@media (min-width: 901px) {
-  #gb-wiki-mobile {
-    display: none;
-  }
+.listing-sidebar > #gb-wiki-sidebar {
+  margin-top: 24px;
 }
 
 @media (max-width: 900px) {
-  #gb-wiki-sidebar {
-    display: none;
+  .gb-wiki-top {
+    height: 118px;
+    /* 320px wide, even when the column is narrower */
+    margin: 8px calc(50% - 160px);
+  }
+
+  #gb-wiki-sidebar,
+  #gb-wiki-anchor {
+    display: none !important;
   }
 }

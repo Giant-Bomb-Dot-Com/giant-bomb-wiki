@@ -10,6 +10,12 @@ let scriptSpy;
 const nitroScript = () => document.querySelector("script[data-gb-nitro]");
 const queued = () =>
   ((window.nitroAds && window.nitroAds.queue) || []).map((call) => call[1]);
+const setWidth = (width) => {
+  window.matchMedia = (query) => {
+    const [, side, px] = query.match(/(min|max)-width: (\d+)px/);
+    return { matches: side === "min" ? width >= +px : width <= +px };
+  };
+};
 const flush = () => jest.advanceTimersByTimeAsync(0);
 
 const answerGeo = (body, ok = true) =>
@@ -77,6 +83,9 @@ afterEach(() => {
   delete navigator.webdriver;
   delete navigator.globalPrivacyControl;
   Reflect.deleteProperty(Element.prototype, "clientHeight");
+  Reflect.deleteProperty(Element.prototype, "clientWidth");
+  window.scrollY = 0;
+  window.dispatchEvent(new Event("scroll"));
   delete document.readyState;
 });
 
@@ -396,82 +405,170 @@ describe("opening the editor", () => {
   });
 });
 
-describe("mobile banner", () => {
-  const holder = () => document.getElementById("gb-wiki-mobile");
-  const setWidth = (width) => {
-    window.matchMedia = (query) => {
-      const [, side, px] = query.match(/(min|max)-width: (\d+)px/);
-      return { matches: side === "min" ? width >= +px : width <= +px };
-    };
-  };
+describe("top ad", () => {
+  const sizes = () => queued()[0][1].sizes;
+  const setSlotWidth = (value) =>
+    Object.defineProperty(Element.prototype, "clientWidth", {
+      value,
+      configurable: true,
+    });
 
   beforeEach(() => {
-    mockConfig.formats = ["mobile"];
-    setWidth(375);
-    document.getElementById("content").innerHTML =
-      '<div class="tabs"></div><div class="grid"><div class="main"></div><div class="gb-sidebar"></div></div>';
-  });
-
-  it("goes between the tabs and the content", async () => {
-    await run();
-    expect(holder().previousElementSibling.className).toBe("tabs");
-    expect(holder().nextElementSibling.className).toBe("grid");
-    expect(queued().map((args) => [...args])).toEqual([
-      [
-        "gb-wiki-mobile",
-        {
-          sizes: [
-            [320, 100],
-            [320, 50],
-          ],
-        },
-      ],
-    ]);
-  });
-
-  it("goes above the results on listings", async () => {
-    document.getElementById("content").innerHTML =
-      '<div class="listing-sidebar"></div><div class="listing-main"><p></p></div>';
-    await run();
-    expect(holder().parentElement.className).toBe("listing-main");
-    expect(holder().previousElementSibling).toBeNull();
+    mockConfig.formats = ["top"];
+    document.body.insertAdjacentHTML(
+      "afterbegin",
+      '<div class="gb-wiki-top"><div id="gb-wiki-top"></div><a></a></div>',
+    );
   });
 
   it.each([
-    [900, true],
-    [901, false],
-  ])("%ipx screen: %s", async (width, shown) => {
-    setWidth(width);
+    ["phone", 900, 320, ["320x100", "320x50"]],
+    ["narrow desktop", 901, 969, ["728x90"]],
+    ["desktop", 1366, 970, ["728x90", "970x90"]],
+  ])("%s sizes", async (_label, screen, slot, expected) => {
+    setWidth(screen);
+    setSlotWidth(slot);
     await run();
-    expect(!!holder()).toBe(shown);
+    expect(queued()[0][0]).toBe("gb-wiki-top");
+    expect(sizes().map((size) => size.join("x"))).toEqual(expected);
   });
 
   it.each([
-    ["format is off", () => (mockConfig.formats = ["video", "sidebar"])],
+    ["format is off", () => (mockConfig.formats = ["video"])],
     [
-      "nowhere to put it",
-      () => (document.getElementById("content").innerHTML = ""),
-    ],
-    [
-      "already scrolled past",
-      () =>
-        (document.querySelector(".grid").getBoundingClientRect = () => ({
-          top: -1,
-        })),
+      "page came without the box",
+      () => document.querySelector(".gb-wiki-top").remove(),
     ],
   ])("not created: %s", async (_label, breakIt) => {
     breakIt();
     await run();
-    expect(holder()).toBeNull();
+    expect(queued().map((args) => args[0])).not.toContain("gb-wiki-top");
   });
 
-  it("goes away when the editor opens", async () => {
-    const ad = { clear: jest.fn() };
-    window.nitroAds = { createAd: () => Promise.resolve(ad) };
+  it("the premium link stays when the editor opens", async () => {
     await run();
     hooks["ve.activationStart"]();
-    expect(ad.clear).toHaveBeenCalled();
-    expect(holder()).toBeNull();
+    expect(document.getElementById("gb-wiki-top")).toBeNull();
+    expect(document.querySelector(".gb-wiki-top a")).not.toBeNull();
+  });
+
+  it.each([
+    ["before", true],
+    ["before", false],
+    ["after", true],
+    ["after", false],
+  ])("viewer known %s, paying %s", async (when, paying) => {
+    const viewer = { state: "member", paying };
+    window.gbViewer = when === "before" ? viewer : undefined;
+    await run();
+    if (when === "after") await publish(viewer);
+    expect(document.body.classList.contains("_rx7q")).toBe(paying);
+  });
+});
+
+describe("bottom ad", () => {
+  beforeEach(() => {
+    mockConfig.formats = ["anchor"];
+  });
+
+  it.each([
+    [900, false],
+    [901, true],
+  ])("%ipx screen: %s", async (width, shown) => {
+    setWidth(width);
+    await run();
+    expect(queued()).toHaveLength(shown ? 1 : 0);
+  });
+
+  it("can be closed", async () => {
+    await run();
+    const [id, options] = queued()[0];
+    expect(id).toBe("gb-wiki-anchor");
+    expect(options).toMatchObject({
+      format: "anchor",
+      mediaQuery: "(min-width: 901px)",
+      anchorClose: true,
+      sizes: [
+        [970, 90],
+        [728, 90],
+      ],
+    });
+  });
+});
+
+describe("video on phones", () => {
+  let tabsBottom;
+  const scroll = (y) => {
+    window.scrollY = y;
+    window.dispatchEvent(new Event("scroll"));
+  };
+
+  beforeEach(() => {
+    setWidth(375);
+    window.innerHeight = 812;
+    tabsBottom = 760;
+    document.getElementById("content").innerHTML =
+      '<div class="tabs"></div><div class="grid"><div class="gb-sidebar"></div></div>';
+    document.querySelector(".tabs").getBoundingClientRect = () => ({
+      bottom: tabsBottom,
+    });
+  });
+
+  it("waits until the tabs are out of its way", async () => {
+    await run();
+    expect(queued()).toHaveLength(0);
+    tabsBottom = 613;
+    scroll(147);
+    expect(queued()).toHaveLength(0);
+    tabsBottom = 612;
+    scroll(148);
+    expect(queued()).toHaveLength(1);
+    scroll(500);
+    expect(queued()).toHaveLength(1);
+  });
+
+  it("starts right away when they already are", async () => {
+    tabsBottom = 600;
+    await run();
+    expect(queued()).toHaveLength(1);
+  });
+
+  it("waits for the filter buttons on listings", async () => {
+    let bottom = 613;
+    document.getElementById("content").innerHTML =
+      '<div class="listing-sidebar"><div class="filter-footer"></div></div>';
+    document.querySelector(".filter-footer").getBoundingClientRect = () => ({
+      bottom,
+    });
+    await run();
+    scroll(300);
+    expect(queued()).toHaveLength(0);
+    bottom = 612;
+    scroll(301);
+    expect(queued()).toHaveLength(1);
+  });
+
+  it("waits for a short scroll on pages without tabs", async () => {
+    document.getElementById("content").innerHTML = "";
+    await run();
+    scroll(199);
+    expect(queued()).toHaveLength(0);
+    scroll(200);
+    expect(queued()).toHaveLength(1);
+  });
+
+  it("never starts once the editor is open", async () => {
+    await run();
+    hooks["ve.activationStart"]();
+    tabsBottom = 0;
+    scroll(800);
+    expect(nitroScript()).toBeNull();
+  });
+
+  it("does not wait on desktop", async () => {
+    setWidth(901);
+    await run();
+    expect(queued()).toHaveLength(1);
   });
 });
 
@@ -554,7 +651,7 @@ describe("sidebar", () => {
           matches: Number(query.match(/min-width: (\d+)px/)[1]) <= 900,
         })),
     ],
-    ["too little space", () => setHeight(1199)],
+    ["too little space", () => setHeight(329)],
     ["no sidebar", () => document.querySelector(".gb-sidebar").remove()],
     [
       "table wider than the article",
@@ -574,6 +671,19 @@ describe("sidebar", () => {
     await run();
     expect(holder()).toBeNull();
     expect(nitroScript()).toBeNull();
+  });
+
+  it("fills the column under the filters on listings", async () => {
+    document.getElementById("content").innerHTML =
+      '<div class="listing-sidebar"></div><div class="listing-main"></div>';
+    const main = document.querySelector(".listing-main");
+    const sidebar = document.querySelector(".listing-sidebar");
+    Object.defineProperty(sidebar, "offsetLeft", { value: 991 });
+    Object.defineProperty(main, "offsetLeft", { value: 60 });
+    Object.defineProperty(main, "scrollWidth", { value: 901 });
+    setHeight(330);
+    await run();
+    expect(holder().parentElement.className).toBe("listing-sidebar");
   });
 
   it("created from 901px up", async () => {
