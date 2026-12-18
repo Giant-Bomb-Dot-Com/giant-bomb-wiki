@@ -3,6 +3,12 @@ body {
   font-family: "Geist", Arial, Helvetica, sans-serif;
 }
 
+body.gb-wiki-wrapped #gb-header-wrapper {
+  margin: -8px -8px 1rem;
+  padding: 8px 8px 0;
+  background: #101010;
+}
+
 .highlight {
   color: #d9792d;
 }

@@ -14,12 +14,24 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+a.gb-wiki-top__premium:link,
+a.gb-wiki-top__premium:visited,
+a.gb-wiki-top__premium:hover {
+  color: #fff;
   text-decoration: none;
 }
 
 .gb-wiki-top__premium strong {
-  color: #f5c518;
+  color: #f0c14b;
+  font-weight: inherit;
+}
+
+.gb-wiki-top__premium:hover strong {
+  color: #ffe082;
 }
 
 #gb-wiki-top[data-bidder]:not([data-bidder="blank"]) ~ .gb-wiki-top__premium,
